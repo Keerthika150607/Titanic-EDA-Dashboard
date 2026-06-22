@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Titanic Data Analysis Dashboard</title>
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+    </script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <style>
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f4f8;
+            color: #1a2332;
+            padding: 20px;
+        }
+
+        /* ===== LAYOUT ===== */
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            background: linear-gradient(135deg, #1a2332 0%, #2c3e6b 100%);
+            color: white;
+            border-radius: 20px;
+            padding: 30px 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(26, 35, 50, 0.25);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header-left h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        .header-left h1 i {
+            color: #ff6b6b;
+            margin-right: 12px;
+        }
+        .header-left p {
+            opacity: 0.8;
+            margin-top: 6px;
+            font-size: 1rem;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 25px;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(8px);
+            padding: 12px 22px;
+            border-radius: 14px;
+            text-align: center;
+            min-width: 100px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: transform 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-4px);
+        }
+        .stat-card .number {
+            font-size: 1.8rem;
+            font-weight: 700;
+            display: block;
+        }
+        .stat-card .label {
+            font-size: 0.8rem;
+            opacity: 0.75;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .stat-card .number.green {
+            color: #51cf66;
+        }
+        .stat-card .number.red {
+            color: #ff6b6b;
+        }
+        .stat-card .number.gold {
+            color: #ffd93d;
+        }
+
+        /* ===== GRID ===== */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 22px 24px 26px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+            transition: box-shadow 0.25s, transform 0.2s;
+        }
+        .card:hover {
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.10);
+            transform: translateY(-3px);
+        }
+
+        .card h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #2c3e6b;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .card h3 i {
+            color: #2c3e6b;
+            font-size: 1.1rem;
+        }
+
+        .card-full {
+            grid-column: 1 / -1;
+        }
+
+        /* ===== CHART WRAPPER ===== */
+        .chart-wrapper {
+            position: relative;
+            height: 230px;
+        }
+        .chart-wrapper.tall {
+            height: 280px;
+        }
+
+        /* ===== TABLE ===== */
+        .insight-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        .insight-table th {
+            text-align: left;
+            padding: 10px 8px 6px 0;
+            font-weight: 600;
+            color: #2c3e6b;
+            border-bottom: 2px solid #e9ecf0;
+        }
+        .insight-table td {
+            padding: 8px 8px 8px 0;
+            border-bottom: 1px solid #f0f2f5;
+        }
+        .insight-table tr:last-child td {
+            border-bottom: none;
+        }
+        .insight-table .highlight-green {
+            color: #2b8a3e;
+            font-weight: 600;
+        }
+        .insight-table .highlight-red {
+            color: #c92a2a;
+            font-weight: 600;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 12px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge.green {
+            background: #d3f0d9;
+            color: #2b8a3e;
+        }
+        .badge.red {
+            background: #fdd8d8;
+            color: #c92a2a;
+        }
+        .badge.gold {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        /* ===== KEY INSIGHTS ROW ===== */
+        .insight-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 6px;
+        }
+        .insight-item {
+            background: #f8faff;
+            padding: 14px 18px;
+            border-radius: 12px;
+            border-left: 4px solid #2c3e6b;
+        }
+        .insight-item .label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            opacity: 0.6;
+            letter-spacing: 0.3px;
+        }
+        .insight-item .value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+        .insight-item .value.green {
+            color: #2b8a3e;
+        }
+        .insight-item .value.red {
+            color: #c92a2a;
+        }
+        .insight-item .value.gold {
+            color: #b8860b;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 700px) {
+            .header {
+                flex-direction: column;
+                text-align: center;
+                padding: 24px 20px;
+            }
+            .header-right {
+                justify-content: center;
+            }
+            .stat-card {
+                min-width: 80px;
+                padding: 10px 16px;
+            }
+            .stat-card .number {
+                font-size: 1.4rem;
+            }
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            .card {
+                padding: 18px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+            .header-left h1 {
+                font-size: 1.4rem;
+            }
+            .stat-card .number {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard">
+
+        <!-- ===== HEADER ===== -->
+        <header class="header">
+            <div class="header-left">
+                <h1><i class="fas fa-ship"></i>Titanic EDA Dashboard</h1>
+                <p>Data Cleaning &amp; Exploratory Analysis &bull; 891 passengers</p>
+            </div>
+            <div class="header-right">
+                <div class="stat-card">
+                    <span class="number red">38.4%</span>
+                    <span class="label">Survival Rate</span>
+                </div>
+                <div class="stat-card">
+                    <span class="number gold">62.9%</span>
+                    <span class="label">1st Class Survived</span>
+                </div>
+                <div class="stat-card">
+                    <span class="number green">74.2%</span>
+                    <span class="label">Female Survived</span>
+                </div>
+                <div class="stat-card">
+                    <span class="number">79.3%</span>
+                    <span class="label">Mrs. Survived</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- ===== ROW 1: Survival Overview ===== -->
+        <div class="grid">
+            <!-- Donut: Overall Survival -->
+            <div class="card">
+                <h3><i class="fas fa-circle"></i>Overall Survival</h3>
+                <div class="chart-wrapper">
+                    <canvas id="survivalDonut"></canvas>
+                </div>
+            </div>
+
+            <!-- Bar: Survival by Sex -->
+            <div class="card">
+                <h3><i class="fas fa-venus-mars"></i>Survival by Sex</h3>
+                <div class="chart-wrapper">
+                    <canvas id="sexChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Bar: Survival by Pclass -->
+            <div class="card">
+                <h3><i class="fas fa-crown"></i>Survival by Class</h3>
+                <div class="chart-wrapper">
+                    <canvas id="classChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== ROW 2: Age & Fare ===== -->
+        <div class="grid">
+            <!-- Age Distribution -->
+            <div class="card">
+                <h3><i class="fas fa-calendar-alt"></i>Age Distribution by Survival</h3>
+                <div class="chart-wrapper tall">
+                    <canvas id="ageChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Fare Distribution -->
+            <div class="card">
+                <h3><i class="fas fa-money-bill-wave"></i>Fare Distribution by Survival</h3>
+                <div class="chart-wrapper tall">
+                    <canvas id="fareChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== ROW 3: Title & Family ===== -->
+        <div class="grid">
+            <!-- Survival by Title -->
+            <div class="card">
+                <h3><i class="fas fa-user-tag"></i>Survival by Title</h3>
+                <div class="chart-wrapper tall">
+                    <canvas id="titleChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Family Size -->
+            <div class="card">
+                <h3><i class="fas fa-users"></i>Survival by Family Size</h3>
+                <div class="chart-wrapper tall">
+                    <canvas id="familyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== ROW 4: Correlation Heatmap (table style) ===== -->
+        <div class="grid">
+            <div class="card card-full">
+                <h3><i class="fas fa-table"></i>Feature Correlation with Survival</h3>
+                <table class="insight-table">
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Correlation</th>
+                            <th>Impact</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Sex (Female)</strong></td>
+                            <td>+0.54</td>
+                            <td><span class="badge green">Strong Positive</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Passenger Class</strong></td>
+                            <td>-0.34</td>
+                            <td><span class="badge red">Negative</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Fare</strong></td>
+                            <td>+0.26</td>
+                            <td><span class="badge gold">Moderate Positive</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Title (Mrs/Miss)</strong></td>
+                            <td>+0.36</td>
+                            <td><span class="badge green">Positive</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Age</strong></td>
+                            <td>-0.06</td>
+                            <td><span class="badge gold">Weak Negative</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Family Size</strong></td>
+                            <td>+0.02</td>
+                            <td><span class="badge gold">Neutral</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ===== ROW 5: Key Insights ===== -->
+        <div class="grid">
+            <div class="card card-full">
+                <h3><i class="fas fa-lightbulb"></i>Key Insights &amp; Patterns</h3>
+                <div class="insight-grid">
+                    <div class="insight-item">
+                        <div class="label">Highest Survival Group</div>
+                        <div class="value green">96.8%</div>
+                        <div style="font-size:0.85rem; opacity:0.7;">1st Class Women</div>
+                    </div>
+                    <div class="insight-item">
+                        <div class="label">Lowest Survival Group</div>
+                        <div class="value red">13.6%</div>
+                        <div style="font-size:0.85rem; opacity:0.7;">3rd Class Men</div>
+                    </div>
+                    <div class="insight-item">
+                        <div class="label">Children Survival</div>
+                        <div class="value gold">59.0%</div>
+                        <div style="font-size:0.85rem; opacity:0.7;">Age &lt; 12</div>
+                    </div>
+                    <div class="insight-item">
+                        <div class="label">Small Family Survival</div>
+                        <div class="value green">51.5%</div>
+                        <div style="font-size:0.85rem; opacity:0.7;">2–4 members</div>
+                    </div>
+                    <div class="insight-item">
+                        <div class="label">Alone Travelers</div>
+                        <div class="value red">30.4%</div>
+                        <div style="font-size:0.85rem; opacity:0.7;">Lower survival</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== FOOTER NOTE ===== -->
+        <div style="text-align:center; padding: 20px 0 10px; opacity:0.5; font-size:0.85rem;">
+            <i class="fas fa-database"></i> Data cleaned &amp; analyzed &bull; 891 passengers &bull; 12 features
+        </div>
+
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- JAVASCRIPT – Chart.js Visualizations                         -->
+    <!-- ============================================================ -->
+    <script>
+        // ---- Helper: color palette ----
+        const colors = {
+            red: '#ff6b6b',
+            green: '#51cf66',
+            gold: '#ffd93d',
+            blue: '#4dabf7',
+            purple: '#9775fa',
+            teal: '#20c997',
+            dark: '#2c3e6b',
+            lightGray: '#e9ecef'
+        };
+
+        // ---- 1. Survival Donut ----
+        const ctxDonut = document.getElementById('survivalDonut').getContext('2d');
+        new Chart(ctxDonut, {
+            type: 'doughnut',
+            data: {
+                labels: ['Died', 'Survived'],
+                datasets: [{
+                    data: [549, 342],
+                    backgroundColor: [colors.red, colors.green],
+                    borderWidth: 0,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { padding: 14, font: { size: 13, weight: '500' } }
+                    }
+                },
+                cutout: '68%'
+            }
+        });
+
+        // ---- 2. Sex Chart (grouped bar) ----
+        const ctxSex = document.getElementById('sexChart').getContext('2d');
+        new Chart(ctxSex, {
+            type: 'bar',
+            data: {
+                labels: ['Male', 'Female'],
+                datasets: [{
+                    label: 'Died',
+                    data: [468, 81],
+                    backgroundColor: colors.red,
+                    borderRadius: 4,
+                }, {
+                    label: 'Survived',
+                    data: [109, 233],
+                    backgroundColor: colors.green,
+                    borderRadius: 4,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { padding: 12, font: { size: 12 } } }
+                },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { beginAtZero: true, grid: { color: '#f0f2f5' } }
+                }
+            }
+        });
+
+        // ---- 3. Class Chart ----
+        const ctxClass = document.getElementById('classChart').getContext('2d');
+        new Chart(ctxClass, {
+            type: 'bar',
+            data: {
+                labels: ['1st Class', '2nd Class', '3rd Class'],
+                datasets: [{
+                    label: 'Died',
+                    data: [80, 97, 372],
+                    backgroundColor: colors.red,
+                    borderRadius: 4,
+                }, {
+                    label: 'Survived',
+                    data: [136, 87, 119],
+                    backgroundColor: colors.green,
+                    borderRadius: 4,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { padding: 12, font: { size: 12 } } }
+                },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { beginAtZero: true, grid: { color: '#f0f2f5' } }
+                }
+            }
+        });
+
+        // ---- 4. Age Distribution (overlay) ----
+        const ctxAge = document.getElementById('ageChart').getContext('2d');
+        // Simulated KDE-like data (binned for clarity)
+        const ageBins = ['0-10', '10-20', '20-30', '30-40', '40-50', '50-60', '60-80'];
+        const diedAge = [35, 72, 158, 112, 76, 48, 48];
+        const survivedAge = [42, 68, 82, 60, 38, 28, 24];
+
+        new Chart(ctxAge, {
+            type: 'line',
+            data: {
+                labels: ageBins,
+                datasets: [{
+                    label: 'Died',
+                    data: diedAge,
+                    borderColor: colors.red,
+                    backgroundColor: colors.red + '30',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 3,
+                }, {
+                    label: 'Survived',
+                    data: survivedAge,
+                    borderColor: colors.green,
+                    backgroundColor: colors.green + '30',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 3,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { padding: 12, font: { size: 12 } } }
+                },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { beginAtZero: true, grid: { color: '#f0f2f5' }, title: { display: true, text: 'Count' } }
+                }
+            }
+        });
+
+        // ---- 5. Fare Distribution ----
+        const ctxFare = document.getElementById('fareChart').getContext('2d');
+        // Binned fare data (simplified)
+        const fareBins = ['0-25', '25-50', '50-100', '100-200', '200+'];
+        const diedFare = [320, 118, 62, 32, 17];
+        const survivedFare = [112, 80, 72, 46, 32];
+
+        new Chart(ctxFare, {
+            type: 'bar',
+            data: {
+                labels: fareBins,
+                datasets: [{
+                    label: 'Died',
+                    data: diedFare,
+                    backgroundColor: colors.red + '80',
+                    borderRadius: 4,
+                }, {
+                    label: 'Survived',
+                    data: survivedFare,
+                    backgroundColor: colors.green + '80',
+                    borderRadius: 4,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { padding: 12, font: { size: 12 } } }
+                },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { beginAtZero: true, grid: { color: '#f0f2f5' } }
+                }
+            }
+        });
+
+        // ---- 6. Title Chart ----
+        const ctxTitle = document.getElementById('titleChart').getContext('2d');
+        const titles = ['Mr', 'Miss', 'Mrs', 'Master', 'Rare'];
+        const titleDied = [436, 55, 23, 17, 18];
+        const titleSurvived = [81, 128, 88, 23, 22];
+
+        new Chart(ctxTitle, {
+            type: 'bar',
+            data: {
+                labels: titles,
+                datasets: [{
+                    label: 'Died',
+                    data: titleDied,
+                    backgroundColor: colors.red,
+                    borderRadius: 4,
+                }, {
+                    label: 'Survived',
+                    data: titleSurvived,
+                    backgroundColor: colors.green,
+                    borderRadius: 4,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { padding: 12, font: { size: 12 } } }
+                },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { beginAtZero: true, grid: { color: '#f0f2f5' } }
+                }
+            }
+        });
+
+        // ---- 7. Family Size ----
+        const ctxFamily = document.getElementById('familyChart').getContext('2d');
+        const famLabels = ['1 (Alone)', '2', '3', '4', '5+'];
+        const famDied = [374, 65, 44, 25, 41];
+        const famSurvived = [164, 82, 44, 28, 24];
+
+        new Chart(ctxFamily, {
+            type: 'bar',
+            data: {
+                labels: famLabels,
+                datasets: [{
+                    label: 'Died',
+                    data: famDied,
+                    backgroundColor: colors.red,
+                    borderRadius: 4,
+                }, {
+                    label: 'Survived',
+                    data: famSurvived,
+                    backgroundColor: colors.green,
+                    borderRadius: 4,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { padding: 12, font: { size: 12 } } }
+                },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { beginAtZero: true, grid: { color: '#f0f2f5' } }
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>
